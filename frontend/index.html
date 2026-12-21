@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Continuous Behavioral Auth — Mock Exam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <p class="eyebrow">Session-Wide Identity Verification</p>
+        <h1>Mock Examination Portal</h1>
+      </div>
+      <span id="statusBadge" class="badge badge-idle">Monitoring Idle</span>
+    </header>
+
+    <div class="layout">
+      <!-- Left column: Controls + Mock Exam -->
+      <main class="main-col">
+        <section class="card">
+          <h2>1. Session Setup & Consent</h2>
+          <div class="setup-grid">
+            <label class="field">
+              <span>Participant ID (anonymous)</span>
+              <input id="participantId" type="text" value="P01" maxlength="20" />
+            </label>
+            <label class="field">
+              <span>Session Phase</span>
+              <select id="sessionPhase">
+                <option value="enrollment">Enrollment (Baseline)</option>
+                <option value="exam">Exam (Monitoring)</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="consent-box">
+            <input id="consentCheck" type="checkbox" />
+            <span>
+              I consent to recording <strong>only anonymized timing and cursor metadata</strong>
+              (keystroke dwell/flight times, mouse coordinates, and clicks). No typed characters,
+              passwords, or exam answers are recorded or transmitted.
+            </span>
+          </label>
+
+          <div class="btn-row">
+            <button id="startBtn" class="btn btn-primary" disabled>Start Session</button>
+            <button id="stopBtn" class="btn btn-secondary" disabled>Stop Session</button>
+            <span id="elapsedLabel" class="muted">Elapsed: 0.0s</span>
+          </div>
+        </section>
+
+        <section class="card" id="examSection">
+          <h2>2. Exam Prompts</h2>
+          <p class="muted intro-note">
+            Interact naturally—type full sentences and click through the questions so the system
+            can observe realistic typing and mouse rhythms.
+          </p>
+
+          <div class="question">
+            <label for="answer1">
+              <strong>Q1 (Short Answer):</strong> Why is verifying a user only at login
+              insufficient for high-stakes online examinations?
+            </label>
+            <textarea
+              id="answer1"
+              rows="4"
+              placeholder="Type your response here (content is never recorded)..."
+            ></textarea>
+          </div>
+
+          <div class="question">
+            <p class="q-title"><strong>Q2 (Multiple Choice):</strong> Which signal captures how long a key is held down?</p>
+            <div class="options">
+              <label><input type="radio" name="q2" value="a" /> Flight time</label>
+              <label><input type="radio" name="q2" value="b" /> Dwell time</label>
+              <label><input type="radio" name="q2" value="c" /> Sampling rate</label>
+              <label><input type="radio" name="q2" value="d" /> Cursor acceleration</label>
+            </div>
+          </div>
+
+          <div class="question">
+            <label for="answer2">
+              <strong>Q3 (Short Answer):</strong> Briefly describe a daily routine or a favorite
+              project you built recently.
+            </label>
+            <textarea
+              id="answer2"
+              rows="4"
+              placeholder="Type naturally at your normal pace..."
+            ></textarea>
+          </div>
+
+          <div class="question">
+            <p class="q-title"><strong>Q4 (Multiple Choice):</strong> Should 10 seconds of reading with no typing trigger an immediate alert?</p>
+            <div class="options">
+              <label><input type="radio" name="q4" value="a" /> Yes, lock the exam immediately</label>
+              <label><input type="radio" name="q4" value="b" /> No, inactivity should not be treated as suspicious by itself</label>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right column: Live Metadata & Privacy Verification -->
+      <aside class="side-col">
+        <section class="card sticky-card">
+          <h2>Live Metadata Monitor</h2>
+          <p class="muted small">
+            Rolling 10s window sent to FastAPI every 5s.
+          </p>
+
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-label">Window Keys</span>
+              <span id="keyCount" class="stat-value">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Window Mouse</span>
+              <span id="mouseCount" class="stat-value">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Last Dwell (ms)</span>
+              <span id="lastDwell" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Last Flight (ms)</span>
+              <span id="lastFlight" class="stat-value">—</span>
+            </div>
+          </div>
+
+          <div class="sync-row">
+            <span>Backend Sync:</span>
+            <strong id="syncStatus">Waiting to start</strong>
+          </div>
+          <div class="sync-row">
+            <span>Windows Sent:</span>
+            <strong id="windowsSent">0</strong>
+          </div>
+
+          <h3>Privacy Verification (Last Sample)</h3>
+          <p class="muted small">Exact JSON shape transmitted — notice zero text or key names:</p>
+          <pre id="payloadPreview" class="code-preview">{
+  "status": "Start a session to inspect live metadata"
+}</pre>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
