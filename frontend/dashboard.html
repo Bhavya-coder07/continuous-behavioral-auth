@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Examiner Monitoring Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./dashboard.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Continuous Behavioral Authentication</p>
+        <h1>Examiner Monitoring Dashboard</h1>
+      </div>
+      <div class="topbar-controls">
+        <div class="control-group">
+          <label for="sessionIdInput">Participant / Session</label>
+          <input id="sessionIdInput" type="text" value="P01" />
+        </div>
+        <div class="control-group">
+          <label for="modeSelect">Data Source</label>
+          <select id="modeSelect">
+            <option value="simulator" selected>Demo Simulator</option>
+            <option value="live">Live Backend API</option>
+          </select>
+        </div>
+        <button id="toggleStreamBtn" class="btn btn-primary">Start Monitoring</button>
+        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <span id="connectionStatus" class="status-note">Ready in Demo Simulator mode. Click Start Monitoring to stream rolling 10s windows.</span>
+      <a href="/exam" class="exam-link">Open Student Exam Portal &rarr;</a>
+    </div>
+
+    <div id="reauthBanner" class="reauth-banner hidden">
+      <strong>Re-Authentication Triggered:</strong>
+      <span id="reauthBannerText">Behavioral consistency dropped below threshold. Verification modal dispatched to student.</span>
+    </div>
+
+    <section class="simulator-strip" id="simulatorStrip">
+      <span class="strip-label">Simulate Live State:</span>
+      <div class="scenario-buttons" id="scenarioControls">
+        <button class="chip active" data-scenario="genuine">Genuine Student</button>
+        <button class="chip" data-scenario="idle">Idle Pause (No Penalty)</button>
+        <button class="chip" data-scenario="warning">Slight Drift (Warning)</button>
+        <button class="chip" data-scenario="impostor">Impostor Takeover (Flagged)</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Fused Consistency Score</span>
+          <span id="statusPill" class="pill pill-neutral">Standby</span>
+        </div>
+        <div class="kpi-value" id="fusedScoreVal">--</div>
+        <p class="kpi-sub">Normalized 0–100 anomaly index (threshold: 50)</p>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Keyboard Dynamics</span>
+        <div class="kpi-value" id="keyScoreVal">--</div>
+        <p class="kpi-sub">Dwell, flight, typing cadence</p>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Mouse Dynamics</span>
+        <div class="kpi-value" id="mouseScoreVal">--</div>
+        <p class="kpi-sub">Velocity, acceleration, trajectory</p>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Face Verification</span>
+        <div class="kpi-value" id="faceScoreVal">--</div>
+        <p class="kpi-sub">Periodic 15s webcam check</p>
+      </article>
+    </section>
+
+    <section class="card chart-card">
+      <div class="section-head">
+        <div>
+          <h2>Real-Time Consistency Timeline</h2>
+          <p class="section-sub">Rolling 10s windows evaluated every 5s. Idle pauses leave gaps instead of penalizing the student.</p>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trustChart"></canvas>
+      </div>
+    </section>
+
+    <section class="card log-card">
+      <div class="section-head">
+        <div>
+          <h2>Session Window & Alert Log</h2>
+          <p class="section-sub">Most recent evaluated windows appear at the top.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Window</th>
+              <th>Active Modalities</th>
+              <th>Keyboard</th>
+              <th>Mouse</th>
+              <th>Face</th>
+              <th>Fused</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="eventLogBody">
+            <tr class="empty-row">
+              <td colspan="8">No windows evaluated yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="./dashboard.js"></script>
+</body>
+</html>
