@@ -25,12 +25,14 @@
         <div class="control-group">
           <label for="modeSelect">Data Source</label>
           <select id="modeSelect">
-            <option value="simulator" selected>Demo Simulator</option>
-            <option value="live">Live Backend API</option>
+              <option value="bridge" selected>Live Exam Tab</option>
+              <option value="simulator">Demo Simulator</option>
+              <option value="live">Live Backend API</option>
           </select>
         </div>
         <button id="toggleStreamBtn" class="btn btn-primary">Start Monitoring</button>
         <button id="resetBtn" class="btn btn-secondary">Reset</button>
+        <button id="remoteReauthBtn" class="btn btn-danger">Trigger Re-Auth</button>
       </div>
     </header>
 

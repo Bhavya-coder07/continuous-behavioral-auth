@@ -1,10 +1,21 @@
 (function () {
   const CAPTURE_INTERVAL_MS = 15000;
+  const DETECT_INTERVAL_MS = 1000;
   const VERIFY_PHRASE = "I confirm I am the enrolled candidate";
 
   let mediaStream = null;
   let captureTimer = null;
+  let detectTimer = null;
+  let faceDetector = null;
+  let detectorLoading = false;
   let snapshotsSent = 0;
+
+  window.__cbaFaceState = {
+    active: false,
+    faceCount: 0,
+    score: null,
+    status: "standby",
+  };
 
   function getSessionContext() {
     const idInput =
@@ -36,7 +47,7 @@
           <div class="pw-video-wrap" id="pwVideoWrap">
             <video id="pwVideo" autoplay playsinline muted></video>
             <div class="pw-placeholder" id="pwPlaceholder">
-              Camera inactive.<br/>Enable to send periodic 15s checks.
+              Camera inactive.<br/>Enable to track live face presence.
             </div>
             <span class="pw-badge" id="pwBadge">Standby</span>
           </div>
@@ -108,22 +119,93 @@
   const confirmBtn = document.getElementById("pwConfirmBtn");
   const cancelBtn = document.getElementById("pwCancelBtn");
 
-  function grabFrameBase64() {
+  async function initFaceDetector() {
+    if (faceDetector || detectorLoading) return;
+    detectorLoading = true;
+    badge.textContent = "Loading Face AI...";
+    try {
+      const { FaceDetector, FilesetResolver } = await import(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+      );
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      faceDetector = await FaceDetector.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+          delegate: "CPU",
+        },
+        runningMode: "IMAGE",
+        minDetectionConfidence: 0.5,
+      });
+      if (mediaStream) badge.textContent = "Face AI Ready";
+    } catch {
+      badge.textContent = "Detector Offline";
+    } finally {
+      detectorLoading = false;
+    }
+  }
+
+  function drawFrameToCanvas() {
     if (!mediaStream || video.readyState < 2 || !video.videoWidth) {
-      return null;
+      return false;
     }
     const ctx = canvas.getContext("2d");
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.72);
+    return true;
+  }
+
+  function detectPresence() {
+    if (!mediaStream || !faceDetector) return;
+    if (!drawFrameToCanvas()) return;
+
+    const result = faceDetector.detect(canvas);
+    const detections = result.detections || [];
+    const count = detections.length;
+
+    if (count === 0) {
+      window.__cbaFaceState = {
+        active: true,
+        faceCount: 0,
+        score: 0.0,
+        status: "absent",
+      };
+      dot.className = "pw-dot alert";
+      badge.textContent = "No Face Detected";
+      lastStatusEl.textContent = "Away";
+    } else if (count > 1) {
+      window.__cbaFaceState = {
+        active: true,
+        faceCount: count,
+        score: 15.0,
+        status: "multiple",
+      };
+      dot.className = "pw-dot alert";
+      badge.textContent = `${count} Faces Detected`;
+      lastStatusEl.textContent = "Multiple";
+    } else {
+      const conf = detections[0].categories?.[0]?.score ?? 0.9;
+      const score = Number(Math.min(99, Math.max(60, conf * 100)).toFixed(1));
+      window.__cbaFaceState = {
+        active: true,
+        faceCount: 1,
+        score,
+        status: "present",
+      };
+      dot.className = "pw-dot live";
+      badge.textContent = `Face OK (${score})`;
+      lastStatusEl.textContent = "Present";
+    }
   }
 
   async function sendFaceCheck() {
-    const frame = grabFrameBase64();
-    if (!frame) {
+    if (!drawFrameToCanvas()) {
       lastStatusEl.textContent = "Cam Off";
       return { ok: false, fallback: true };
     }
 
+    const frame = canvas.toDataURL("image/jpeg", 0.72);
     const payload = {
       ...getSessionContext(),
       image_base64: frame,
@@ -136,30 +218,38 @@
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
       snapshotsSent += 1;
       countEl.textContent = String(snapshotsSent);
 
       if (data.verified) {
+        window.__cbaFaceState = {
+          active: true,
+          faceCount: data.multiple_faces ? 2 : 1,
+          score: data.face_score ?? 90.0,
+          status: "present",
+        };
         dot.className = "pw-dot live";
         badge.textContent = `Face OK (${data.face_score ?? "--"})`;
         lastStatusEl.textContent = "Verified";
       } else {
+        window.__cbaFaceState = {
+          active: true,
+          faceCount: data.face_detected ? 1 : 0,
+          score: data.face_score ?? 0.0,
+          status: data.face_detected ? "mismatch" : "absent",
+        };
         dot.className = "pw-dot alert";
-        badge.textContent = "Face Mismatch";
+        badge.textContent = data.face_detected ? "Face Mismatch" : "No Face Detected";
         lastStatusEl.textContent = "Flagged";
       }
       return { ok: true, data };
     } catch {
       snapshotsSent += 1;
       countEl.textContent = String(snapshotsSent);
-      dot.className = "pw-dot live";
-      badge.textContent = "Captured (Mock)";
-      lastStatusEl.textContent = "Local Preview";
+      detectPresence();
       return { ok: true, fallback: true };
     }
   }
@@ -173,14 +263,27 @@
       video.srcObject = mediaStream;
       videoWrap.classList.add("active");
       dot.className = "pw-dot live";
-      badge.textContent = "Camera Live";
       camToggleBtn.textContent = "Stop Camera";
-      lastStatusEl.textContent = "Active";
+      lastStatusEl.textContent = "Starting...";
+
+      window.__cbaFaceState = {
+        active: true,
+        faceCount: 1,
+        score: null,
+        status: "loading",
+      };
+
+      await initFaceDetector();
+      detectPresence();
+
+      clearInterval(detectTimer);
+      detectTimer = setInterval(detectPresence, DETECT_INTERVAL_MS);
 
       clearInterval(captureTimer);
       captureTimer = setInterval(sendFaceCheck, CAPTURE_INTERVAL_MS);
     } catch {
-      placeholder.textContent = "Camera blocked or unavailable. Allow permission in Chrome to enable.";
+      placeholder.textContent =
+        "Camera blocked or unavailable. Allow permission in Chrome to enable.";
       badge.textContent = "Blocked";
       lastStatusEl.textContent = "Denied";
     }
@@ -188,7 +291,9 @@
 
   function stopCamera() {
     clearInterval(captureTimer);
+    clearInterval(detectTimer);
     captureTimer = null;
+    detectTimer = null;
     if (mediaStream) {
       mediaStream.getTracks().forEach((track) => track.stop());
       mediaStream = null;
@@ -199,6 +304,13 @@
     badge.textContent = "Standby";
     camToggleBtn.textContent = "Enable Camera";
     lastStatusEl.textContent = "Stopped";
+
+    window.__cbaFaceState = {
+      active: false,
+      faceCount: 0,
+      score: null,
+      status: "standby",
+    };
   }
 
   function openReauthModal(reason) {
@@ -252,6 +364,20 @@
       modalStatus.className = "pw-modal-status err";
       modalStatus.textContent = "Please type the exact confirmation phrase above.";
       return;
+    }
+
+    if (mediaStream && faceDetector) {
+      detectPresence();
+      if (window.__cbaFaceState.status === "absent") {
+        modalStatus.className = "pw-modal-status err";
+        modalStatus.textContent = "No face visible in camera. Look at the camera to verify.";
+        return;
+      }
+      if (window.__cbaFaceState.status === "multiple") {
+        modalStatus.className = "pw-modal-status err";
+        modalStatus.textContent = "Multiple faces detected. Ensure only you are in frame.";
+        return;
+      }
     }
 
     modalStatus.className = "pw-modal-status";
