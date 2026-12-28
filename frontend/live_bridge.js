@@ -59,17 +59,6 @@
     }
   });
 
-  function getFaceScoreFromWidget() {
-    const badge = document.getElementById("pwBadge");
-    if (!badge) return null;
-    const text = badge.textContent || "";
-    if (text.includes("Standby") || text.includes("Blocked")) return null;
-    if (text.includes("Mismatch")) return 28.0;
-    const match = text.match(/(\d+(\.\d+)?)/);
-    if (match) return Number(match[1]);
-    return Number((88 + Math.random() * 6).toFixed(1));
-  }
-
   function average(arr) {
     return arr.reduce((sum, v) => sum + v, 0) / arr.length;
   }
@@ -110,7 +99,13 @@
       }
     }
 
-    const faceScore = getFaceScoreFromWidget();
+    const faceState = window.__cbaFaceState || { active: false, score: null, status: "standby" };
+    const faceScore = faceState.active ? faceState.score : null;
+    const faceViolation =
+      faceState.active &&
+      (faceState.status === "absent" ||
+        faceState.status === "multiple" ||
+        faceState.status === "mismatch");
 
     let fusedScore = null;
     let status = "idle";
@@ -120,9 +115,23 @@
 
     if (keyScore !== null) activeList.push("keyboard");
     if (mouseScore !== null) activeList.push("mouse");
-    if (faceScore !== null) activeList.push("face");
+    if (faceState.active) {
+      if (faceState.status === "absent") activeList.push("no face");
+      else if (faceState.status === "multiple") activeList.push("multiple faces");
+      else if (faceScore !== null) activeList.push("face");
+    }
 
-    if (keyScore !== null || mouseScore !== null) {
+    if (faceViolation) {
+      fusedScore = faceScore ?? 0.0;
+      status = "flagged";
+      consecutiveFlags += 1;
+      message =
+        faceState.status === "absent"
+          ? "No face detected in camera frame."
+          : faceState.status === "multiple"
+          ? "Multiple faces detected in camera frame."
+          : "Webcam identity mismatch detected.";
+    } else if (keyScore !== null || mouseScore !== null) {
       const parts = [];
       if (keyScore !== null) parts.push({ val: keyScore, w: 0.45 });
       if (mouseScore !== null) parts.push({ val: mouseScore, w: 0.30 });
@@ -146,15 +155,15 @@
         consecutiveFlags = 0;
         message = "Live behavior consistent with baseline.";
       }
+    }
 
-      if (consecutiveFlags >= 2) {
-        action = "reauthenticate";
-        consecutiveFlags = 0;
-        if (typeof window.triggerReauthModal === "function") {
-          window.triggerReauthModal(
-            "Consecutive anomalous windows detected on your live session. Please verify your identity."
-          );
-        }
+    if (consecutiveFlags >= 2) {
+      action = "reauthenticate";
+      consecutiveFlags = 0;
+      if (typeof window.triggerReauthModal === "function") {
+        window.triggerReauthModal(
+          `${message} Please look at the camera and confirm your identity.`
+        );
       }
     }
 
