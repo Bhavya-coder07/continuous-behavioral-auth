@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Continuous Behavioral Authentication Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F2EEE3;
+      --surface: #FAF8F2;
+      --card: #FFFFFF;
+      --border: #E2DDD0;
+      --text: #1F2421;
+      --muted: #626B64;
+      --accent: #526B50;
+      --accent-dark: #3F543D;
+      --accent-soft: #E8EFE7;
+      --warn: #B45309;
+      --warn-soft: #FEF3C7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Manrope', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding: 40px 20px 56px;
+    }
+
+    .shell {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 36px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 3.6vw, 2.75rem);
+      font-weight: 400;
+      line-height: 1.12;
+      max-width: 720px;
+    }
+
+    .hero p {
+      font-size: 0.98rem;
+      color: var(--muted);
+      max-width: 680px;
+    }
+
+    .trust-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .pill.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-tag {
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.65rem;
+      font-weight: 400;
+      line-height: 1.2;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.87rem;
+      color: var(--text);
+      margin: 2px 0 8px;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .check-dot {
+      width: 7px;
+      height: 7px;
+      margin-top: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .card-actions {
+      margin-top: auto;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      padding: 0 20px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg);
+    }
+
+    .strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .strip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .strip h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem;
+      font-weight: 400;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .step-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .step-num {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .step-box strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 3px;
+      font-size: 0.88rem;
+    }
+
+    .sys-checks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 780px) {
+      .portal-grid,
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding: 28px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <span class="eyebrow">Continuous Behavioral Authentication</span>
+      <h1>Privacy-Safe Exam Proctoring Portal</h1>
+      <p>
+        Continuously verifies candidate presence and interaction rhythm throughout an exam using anonymized keystroke timing, cursor dynamics, and lightweight browser-based face detection—without recording typed text or penalizing normal thinking pauses.
+      </p>
+      <div class="trust-pills">
+        <span class="pill">No Typed Text Stored</span>
+        <span class="pill">Client-Side Face AI (BlazeFace)</span>
+        <span class="pill">Idle-Aware Scoring</span>
+        <span class="pill">Live Cross-Tab Sync</span>
+      </div>
+    </section>
+
+    <section class="portal-grid">
+      <article class="card">
+        <span class="card-tag">Candidate View</span>
+        <h2>Student Exam Portal</h2>
+        <p>
+          Complete consent setup, enable the floating webcam presence monitor, and answer the mock exam while rolling 10-second windows evaluate naturally in the background.
+        </p>
+        <ul class="feature-list">
+          <li><span class="check-dot"></span><span>Captures keystroke dwell/flight timing and cursor velocity metadata only</span></li>
+          <li><span class="check-dot"></span><span>Flags missing or multiple faces via local MediaPipe detection</span></li>
+          <li><span class="check-dot"></span><span>Locks behind a quick phrase + face re-authentication check on sustained drift</span></li>
+        </ul>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="/exam">Launch Student Exam &rarr;</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="card-tag">Reviewer View</span>
+        <h2>Examiner Monitoring Dashboard</h2>
+        <p>
+          Watch real-time fused consistency scores, inspect per-modality trends across a live timeline, trigger manual identity checks, and export a post-exam integrity summary.
+        </p>
+        <ul class="feature-list">
+          <li><span class="check-dot"></span><span>Supports Live Exam Tab sync, standalone Demo Simulator, and Backend API mode</span></li>
+          <li><span class="check-dot"></span><span>Separates harmless idle pauses from active anomalies (threshold: 50)</span></li>
+          <li><span class="check-dot"></span><span>Generates an integrity report card with one-click CSV and JSON export</span></li>
+        </ul>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="/static/dashboard.html">Open Examiner Dashboard &rarr;</a>
+          <a class="btn btn-secondary" href="/static/dashboard.html" target="_blank">Open in New Tab</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="strip">
+      <div class="strip-head">
+        <h3>Recommended Side-by-Side Demo Setup</h3>
+        <div class="sys-checks" id="sysChecks">
+          <span class="pill" id="chkBroadcast">Checking Live Sync...</span>
+          <span class="pill" id="chkCamera">Checking Camera API...</span>
+        </div>
+      </div>
+      <div class="steps-grid">
+        <div class="step-box">
+          <span class="step-num">Step 1</span>
+          <strong>Open the Dashboard</strong>
+          Keep Data Source on <em>Live Exam Tab</em> and click <em>Start Monitoring</em>.
+        </div>
+        <div class="step-box">
+          <span class="step-num">Step 2</span>
+          <strong>Launch /exam Beside It</strong>
+          Place both Chrome windows side-by-side so the webcam feed stays active and click <em>Enable Camera</em>.
+        </div>
+        <div class="step-box">
+          <span class="step-num">Step 3</span>
+          <strong>Demo &amp; Export Report</strong>
+          Type, pause, step out of frame, test re-auth, then click <em>View Report</em> to export CSV or JSON.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const chkBroadcast = document.getElementById("chkBroadcast");
+    const chkCamera = document.getElementById("chkCamera");
+
+    if (typeof BroadcastChannel !== "undefined") {
+      chkBroadcast.textContent = "Live Tab Sync: Supported";
+      chkBroadcast.className = "pill";
+    } else {
+      chkBroadcast.textContent = "Live Tab Sync: Unavailable";
+      chkBroadcast.className = "pill warn";
+    }
+
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+      chkCamera.textContent = "Camera API: Supported";
+      chkCamera.className = "pill";
+    } else {
+      chkCamera.textContent = "Camera API: Unavailable";
+      chkCamera.className = "pill warn";
+    }
+  </script>
+</body>
+</html>
