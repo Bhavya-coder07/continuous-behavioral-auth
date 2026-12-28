@@ -7,8 +7,275 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./dashboard.css" />
+  <link rel="stylesheet" href="./dashboard.css?v=3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    .status-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .report-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(31, 36, 33, 0.58);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .report-backdrop.hidden {
+      display: none;
+    }
+
+    .report-modal {
+      width: 100%;
+      max-width: 700px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card, #FFFFFF);
+      border: 1px solid var(--border, #E2DDD0);
+      border-radius: 20px;
+      padding: 28px 30px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      animation: reportPopIn 0.18s ease-out;
+    }
+
+    @keyframes reportPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .report-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border, #E2DDD0);
+    }
+
+    .report-head h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.75rem;
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 4px 0 6px;
+      color: var(--text, #1F2421);
+    }
+
+    .report-head-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .report-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border, #E2DDD0);
+      background: var(--surface, #FAF8F2);
+      color: var(--text, #1F2421);
+      font-size: 1.25rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .report-close:hover {
+      background: var(--bg, #F2EEE3);
+    }
+
+    .report-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .report-stat {
+      background: var(--surface, #FAF8F2);
+      border: 1px solid var(--border, #E2DDD0);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .report-stat .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted, #626B64);
+    }
+
+    .report-stat strong {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent-dark, #3F543D);
+      line-height: 1.1;
+    }
+
+    .report-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .report-section .strip-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted, #626B64);
+    }
+
+    .breakdown-bar {
+      display: flex;
+      height: 14px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #EFECE4;
+      border: 1px solid var(--border, #E2DDD0);
+    }
+
+    .bar-seg {
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .bar-verified { background: var(--accent, #526B50); }
+    .bar-idle { background: #94A3B8; }
+    .bar-warning { background: #D97706; }
+    .bar-flagged { background: var(--danger, #B91C1C); }
+
+    .breakdown-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted, #626B64);
+    }
+
+    .breakdown-legend > span {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface, #FAF8F2);
+      border: 1px solid var(--border, #E2DDD0);
+      border-radius: 999px;
+      padding: 5px 12px;
+      gap: 5px;
+    }
+
+    .breakdown-legend strong {
+      color: var(--text, #1F2421);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 3px;
+    }
+
+    .dot-verified { background: var(--accent, #526B50); }
+    .dot-idle { background: #94A3B8; }
+    .dot-warning { background: #D97706; }
+    .dot-flagged { background: var(--danger, #B91C1C); }
+
+    .report-events {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .report-events li {
+      background: var(--surface, #FAF8F2);
+      border: 1px solid var(--border, #E2DDD0);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text, #1F2421);
+    }
+
+    .report-events .report-empty {
+      color: var(--muted, #626B64);
+      text-align: center;
+      padding: 18px 14px;
+    }
+
+    .report-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 18px;
+      border-top: 1px solid var(--border, #E2DDD0);
+    }
+
+    .export-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .report-modal .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 720px) {
+      .report-modal {
+        padding: 22px 20px;
+        gap: 18px;
+      }
+
+      .report-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .report-head {
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .report-head-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="page-shell">
@@ -25,20 +292,24 @@
         <div class="control-group">
           <label for="modeSelect">Data Source</label>
           <select id="modeSelect">
-              <option value="bridge" selected>Live Exam Tab</option>
-              <option value="simulator">Demo Simulator</option>
-              <option value="live">Live Backend API</option>
+            <option value="bridge" selected>Live Exam Tab</option>
+            <option value="simulator">Demo Simulator</option>
+            <option value="live">Live Backend API</option>
           </select>
         </div>
         <button id="toggleStreamBtn" class="btn btn-primary">Start Monitoring</button>
+        <button id="viewReportBtn" class="btn btn-secondary">View Report</button>
         <button id="resetBtn" class="btn btn-secondary">Reset</button>
         <button id="remoteReauthBtn" class="btn btn-danger">Trigger Re-Auth</button>
       </div>
     </header>
 
     <div class="status-bar">
-      <span id="connectionStatus" class="status-note">Ready in Demo Simulator mode. Click Start Monitoring to stream rolling 10s windows.</span>
-      <a href="/exam" class="exam-link">Open Student Exam Portal &rarr;</a>
+      <span id="connectionStatus" class="status-note">Ready in Live Exam Tab mode. Click Start Monitoring to listen to /exam.</span>
+      <div class="status-links">
+        <a href="/static/landing.html" class="exam-link">&larr; Portal Home</a>
+        <a href="/exam" class="exam-link">Open Student Exam Portal &rarr;</a>
+      </div>
     </div>
 
     <div id="reauthBanner" class="reauth-banner hidden">
@@ -46,7 +317,7 @@
       <span id="reauthBannerText">Behavioral consistency dropped below threshold. Verification modal dispatched to student.</span>
     </div>
 
-    <section class="simulator-strip" id="simulatorStrip">
+    <section class="simulator-strip hidden" id="simulatorStrip">
       <span class="strip-label">Simulate Live State:</span>
       <div class="scenario-buttons" id="scenarioControls">
         <button class="chip active" data-scenario="genuine">Genuine Student</button>
@@ -81,7 +352,7 @@
       <article class="card kpi-card">
         <span class="kpi-label">Face Verification</span>
         <div class="kpi-value" id="faceScoreVal">--</div>
-        <p class="kpi-sub">Periodic 15s webcam check</p>
+        <p class="kpi-sub">Live presence / periodic check</p>
       </article>
     </section>
 
@@ -100,7 +371,7 @@
     <section class="card log-card">
       <div class="section-head">
         <div>
-          <h2>Session Window & Alert Log</h2>
+          <h2>Session Window &amp; Alert Log</h2>
           <p class="section-sub">Most recent evaluated windows appear at the top.</p>
         </div>
       </div>
@@ -128,6 +399,72 @@
     </section>
   </div>
 
-  <script src="./dashboard.js"></script>
+  <div class="report-backdrop hidden" id="reportBackdrop">
+    <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <div class="report-head">
+        <div>
+          <p class="eyebrow">Post-Exam Summary</p>
+          <h2 id="reportTitle">Session Integrity Report</h2>
+          <p class="section-sub" id="reportMeta">Participant P01</p>
+        </div>
+        <div class="report-head-right">
+          <span class="pill pill-neutral" id="reportVerdictPill">No Data</span>
+          <button class="report-close" id="closeReportBtn" type="button" title="Close">&times;</button>
+        </div>
+      </div>
+
+      <div class="report-stats-grid">
+        <div class="report-stat">
+          <span class="kpi-label">Duration</span>
+          <strong id="repDuration">0s</strong>
+        </div>
+        <div class="report-stat">
+          <span class="kpi-label">Avg Consistency</span>
+          <strong id="repAvgFused">--</strong>
+        </div>
+        <div class="report-stat">
+          <span class="kpi-label">Windows Evaluated</span>
+          <strong id="repTotalWindows">0</strong>
+        </div>
+        <div class="report-stat">
+          <span class="kpi-label">Re-Auth Passed</span>
+          <strong id="repReauth">0 / 0</strong>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <span class="strip-label">Window Status Breakdown</span>
+        <div class="breakdown-bar" aria-label="Status breakdown bar">
+          <div class="bar-seg bar-verified" id="barVerified" style="width: 0%"></div>
+          <div class="bar-seg bar-idle" id="barIdle" style="width: 0%"></div>
+          <div class="bar-seg bar-warning" id="barWarning" style="width: 0%"></div>
+          <div class="bar-seg bar-flagged" id="barFlagged" style="width: 0%"></div>
+        </div>
+        <div class="breakdown-legend">
+          <span><i class="dot dot-verified"></i>Verified: <strong id="legendVerified">0</strong></span>
+          <span><i class="dot dot-idle"></i>Idle: <strong id="legendIdle">0</strong></span>
+          <span><i class="dot dot-warning"></i>Warning: <strong id="legendWarning">0</strong></span>
+          <span><i class="dot dot-flagged"></i>Flagged: <strong id="legendFlagged">0</strong></span>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <span class="strip-label">Notable Flags &amp; Re-Authentication Events</span>
+        <ul class="report-events" id="reportEventsList">
+          <li class="report-empty">No anomalies or verification challenges recorded yet.</li>
+        </ul>
+      </div>
+
+      <div class="report-footer">
+        <div class="export-group">
+          <button class="btn btn-secondary" id="downloadCsvBtn" type="button">Export CSV</button>
+          <button class="btn btn-secondary" id="downloadJsonBtn" type="button">Export JSON</button>
+        </div>
+        <button class="btn btn-primary" id="doneReportBtn" type="button">Close Report</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./dashboard.js?v=3"></script>
 </body>
 </html>
