@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 # Build reliable folder paths relative to this file
 BASE_DIR = Path(__file__).resolve().parent.parent
-FRONTEND_DIR = BASE_DIR / "frontend"
+FRONTEND_DIR = BASE_DIR / "frontend_bhavya"
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 RAW_EVENTS_FILE = DATA_DIR / "raw_events.jsonl"
@@ -21,7 +21,7 @@ app = FastAPI(
     version="0.2.0",
 )
 
-# Serve CSS and JS from the frontend/ folder at /static/...
+# Serve CSS and JS from the frontend_bhavya/ folder at /static/...
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
